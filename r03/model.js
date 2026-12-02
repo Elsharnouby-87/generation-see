@@ -44,20 +44,21 @@ export function buildButterfly(T){
  for(let k of ["wing1","wing2"]){let w=shape(reference[k],xy);mesh(extr(w,.25,.22,(x,y,z)=>[x,y,wrap(x)+2.05+z]),peach,g,k+" inset")}
  let f=xy(1167,426);flower(g,f[0],f[1],wrap(f[0])+2.8,2.75,"Front five-petal flower");
  // Rear inset appearance is an integral tinted relief, not another pasted frame.
- for(let k of ["wing1","wing2"]){let w=shape(reference[k],xy);mesh(extr(w,.18,.12,(x,y,z)=>[-x,y,-(z-2.15)+wrap(x)]),rose,frontDetails,"Rear wing emboss "+s+" "+k);break}
+ for(let k of ["wing1","wing2"]){let w=shape(reference[k],xy);mesh(extr(w,.16,.12,(x,y,z)=>[x,y,wrap(x)-2.35+z]),rose,g,"Rear wing emboss "+k)}
  }
  // Arm silhouette, traced in the side image and normalized to a continuous curved profile.
  const armPath=[[0,12.2],[25,12.2,54,10.5,76,9.4],[92,8.5,104,1.6,115,-9.4],[124,-17.2,129,-22.6,124.8,-25.8],[119,-29.5,113,-24.9,108,-19.7],[96,-7.7,89,-.3,77,1.1],[56,1.6,26,-1.2,0,2.1],[0,5.2,0,9,0,12.2]];
  const armShape=shape(armPath);
  const centers=[[0,59.6],[14,60.5],[40,60.2],[68,57.8],[90,52.0],[108,43.5],[130,34.6]];
- const cpath=new T.SplineCurve(centers.map(p=>new T.Vector2(...p)));
+
  function xc(u){ // piecewise smooth interpolation, monotonic in distance
  let i=centers.findIndex(p=>p[0]>=u);if(i<=0)return i===0?centers[0][1]:centers[centers.length-1][1];let a=centers[i-1],b=centers[i],t=(u-a[0])/(b[0]-a[0]);let ma=i===1?(b[1]-a[1])/(b[0]-a[0]):(b[1]-centers[i-2][1])/(b[0]-centers[i-2][0]);let mb=i===centers.length-1?ma:(centers[i+1][1]-a[1])/(centers[i+1][0]-a[0]);let h=b[0]-a[0];return (2*t**3-3*t*t+1)*a[1]+(t**3-2*t*t+t)*h*ma+(-2*t**3+3*t*t)*b[1]+(t**3-t*t)*h*mb}
  function thickness(u){return 1.0-.24*Math.sin(Math.PI*Math.max(0,Math.min(1,u/130)))}
  const pivotPos=V(59.6,7.5,-7.2);
  const outerSurface=u=>xc(u)+1.65*thickness(u);
- function sideWarp(u,y,z){return [xc(u)+(z-1.0)*thickness(u),y,-7.2-u]}
- function reliefWarp(u,y,z){return [outerSurface(u)+z,y,-7.2-u]}
+ function lift(u){let t=Math.max(0,Math.min(1,(u-83)/38));return 4.3*t*t*(3-2*t)}
+ function sideWarp(u,y,z){return [xc(u)+(z-1.0)*thickness(u),y+lift(u),-7.2-u]}
+ function reliefWarp(u,y,z){return [outerSurface(u)+z,y+lift(u),-7.2-u]}
  function tube(parent,m,points,r,name){let c=new T.CatmullRomCurve3(points.map(p=>V(...p)));return mesh(new T.TubeGeometry(c,Math.max(24,points.length*10),r,10,false),m,parent,name)}
  function leaf(parent,u,y,du,dy){let norm=Math.hypot(du,dy),a=du/norm,b=dy/norm,len=norm;let p=shape([[u,y],[u+a*len*.25-b*1.05,y+b*len*.25+a*1.05,u+a*len*.78-b*.65,y+b*len*.78+a*.65,u+du,y+dy],[u+a*len*.72+b*1.1,y+b*len*.72-a*1.1,u+a*len*.23+b*.9,y+b*len*.23-a*.9,u,y]]);mesh(extr(p,.12,.17,(x,y,z)=>reliefWarp(x,y,z+.20)),ivory,parent,"Molded leaf")}
  function hinge(parent,name,x,y,z,r,h){let o=mesh(new T.CylinderGeometry(r,r,h,28),steel,parent,name);o.position.set(x,y,z);return o}
@@ -78,8 +79,8 @@ export function buildButterfly(T){
  flower(deco,outerSurface(44)+.65,5.5,-51.2,2.4,"Temple blossom",true);
  const padPath=[[108,-12.0],[112,-12.7,121,-19,124,-23],[125.0,-25.3,122,-26.2,119.1,-24.8],[114.3,-22.6,107.4,-16.3,106.5,-14.0],[105.9,-12.8,106.6,-12.1,108,-12.0]];
  // Both external cosmetic pad and interior grip, as implied by inconsistent side/rear references.
- for(let sign of [1,-1]){let pshape=shape(padPath);let geo=extr(pshape,.28,.20,(u,y,z)=>[xc(u)+sign*(1.55*thickness(u)+z),y,-7.2-u],20);if(sign<0){let a=geo.index.array;for(let j=0;j<a.length;j+=3){let t=a[j+1];a[j+1]=a[j+2];a[j+2]=t}geo.index.needsUpdate=true;geo.computeVertexNormals()}mesh(geo,padMat,grip,sign===1?"External cream insert":"Inner grip insert");
- for(let [u,y] of [[109.0,-14.1],[111.1,-15.8],[113.4,-16.7],[112.5,-18.2],[115.5,-18.8],[114.8,-20.4],[117.9,-20.9],[117.1,-22.2],[120.0,-22.9],[121.4,-24.1]])ell(grip,ivory,[xc(u)+sign*(1.55*thickness(u)+.51),y,-7.2-u],[.33,.42,.42],"Grip bump")}
+ for(let sign of [1,-1]){let pshape=shape(padPath);let geo=extr(pshape,.28,.20,(u,y,z)=>[xc(u)+sign*(1.55*thickness(u)+z),y+lift(u),-7.2-u],20);if(sign<0){let a=geo.index.array;for(let j=0;j<a.length;j+=3){let t=a[j+1];a[j+1]=a[j+2];a[j+2]=t}geo.index.needsUpdate=true;geo.computeVertexNormals()}mesh(geo,padMat,grip,sign===1?"External cream insert":"Inner grip insert");
+ for(let [u,y] of [[109.0,-14.1],[111.1,-15.8],[113.4,-16.7],[112.5,-18.2],[115.5,-18.8],[114.8,-20.4],[117.9,-20.9],[117.1,-22.2],[120.0,-22.9],[121.4,-24.1]])ell(grip,ivory,[xc(u)+sign*(1.55*thickness(u)+.51),y+lift(u),-7.2-u],[.33,.42,.42],"Grip bump")}
  // Pink endpiece physically links the wide wing to the hinge, with three alternating barrels.
  let ep=shape([[54.5,3],[57,3,61,3,61.1,5],[62,7,62,10,60.7,12],[57.8,13,55,12,54.5,10],[54.5,8,54.5,5,54.5,3]]);
  mesh(extr(ep,4.8,.42,(x,y,z)=>[x,y,-8.4+z]),pink,fixed,"Integral endpiece");
@@ -94,9 +95,9 @@ export function buildButterfly(T){
  function finish(mode,palette="rose"){
  const schemes={rose:[0xe64478,0xf38e80,0xe64b74,0xffbc9b],lilac:[0x9673cf,0xbca1da,0x9875cd,0xe7c5e7],mint:[0x43b5a0,0x83d5bc,0x4eb5a4,0xccead4]};
  const c=schemes[palette]||schemes.rose;[pink,coral,rose,peach].forEach((m,i)=>m.color.setHex(c[i]));
- for(let p of pieces){p.material=mode==="clay"&&home.get(p)!==glass?clay:home.get(p);if(mode==="xray"&&home.get(p)===pink){p.material=pink.clone();p.material.transmission=.85;p.material.roughness=.13}}
+ pink.transmission=mode==="xray"?.85:.19;for(let p of pieces){p.material=mode==="clay"&&home.get(p)!==glass?clay:home.get(p)}
  }
- function setFold(deg){let t=(90-Math.max(0,Math.min(90,deg)))/90;hingeSets[0].pivot.rotation.y=Math.PI/2*Math.min(1,t*2);hingeSets[1].pivot.rotation.y=Math.PI/2*Math.max(0,(t-.5)*2)}
+ function setFold(deg){let t=(90-Math.max(20,Math.min(90,deg)))/70;let lim=70*Math.PI/180;hingeSets[0].pivot.rotation.y=lim*t;hingeSets[1].pivot.rotation.y=lim*t}
  function setExplode(v){for(let {side,sign} of exploded)side.position.set(sign*v*18,0,-v*20);frontDetails.position.z=8*v;lenses.position.z=14*v}
  function setVisibility(o){frame.visible=o.frame!==false;frontDetails.visible=o.details!==false;lenses.visible=o.lenses!==false;for(let h of hingeSets){h.arm.visible=o.arms!==false;h.deco.visible=o.details!==false&&o.arms!==false;h.grip.visible=o.details!==false&&o.arms!==false;h.fixed.visible=o.hardware!==false;h.hardware.visible=o.hardware!==false&&o.arms!==false}}
  return {root,frame,lenses,frontDetails,hingeSets,pieces,materials,finish,setFold,setExplode,setVisibility,reference};
