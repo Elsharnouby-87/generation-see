@@ -26,10 +26,11 @@ export function buildButterfly(T){
  function mesh(g,m,parent,name){const o=new T.Mesh(g,m);o.name=name;o.castShadow=true;o.receiveShadow=true;parent.add(o);pieces.push(o);return o}
  function shape(a,xf=(x,y)=>[x,y]){let p=new T.Shape();p.moveTo(...xf(...a[0]));for(let k of a.slice(1))p.bezierCurveTo(...xf(k[0],k[1]),...xf(k[2],k[3]),...xf(k[4],k[5]));p.closePath();return p}
  function xy(x,y){return [(x-704)*reference.scale,(505-y)*reference.scale]}
- function mirroredPath(a){let o=[a[a.length-1].slice(4)];for(let i=a.length-1;i>=1;i--){let k=a[i],last=i===1?a[0]:a[i-1].slice(4);o.push([k[2],k[3],k[0],k[1],last[0],last[1]])}return o.map(k=>k.map((v,i)=>i%2?v:1408-v))}
+ function reversedPath(a){let o=[a[a.length-1].slice(4)];for(let i=a.length-1;i>=1;i--){let k=a[i],last=i===1?a[0]:a[i-1].slice(4);o.push([k[2],k[3],k[0],k[1],last[0],last[1]])}return o}
+ function mirroredPath(a){return reversedPath(a).map(k=>k.map((v,i)=>i%2?v:1408-v))}
  const full=reference.outer.concat(mirroredPath(reference.outer).slice(1));
  const frontShape=shape(full,xy);
- const rightHole=shape(reference.inner,xy),leftHole=shape(reference.inner,(x,y)=>xy(1408-x,y));frontShape.holes.push(rightHole,leftHole);
+ const rightHole=shape(reversedPath(reference.inner),xy),leftHole=shape(reference.inner,(x,y)=>xy(1408-x,y));frontShape.holes.push(rightHole,leftHole);
  // Weld duplicate triangle vertices before recomputing smooth normals after warping.
  function smooth(g,warp){const src=g.attributes.position, map=new Map(),coords=[],idx=[];for(let i=0;i<src.count;i++){let p=warp(src.getX(i),src.getY(i),src.getZ(i));let k=p.map(v=>Math.round(v*1e5)).join(",");let n=map.get(k);if(n===undefined){n=coords.length/3;coords.push(...p);map.set(k,n)}idx.push(n)}
  let out=new T.BufferGeometry();out.setAttribute("position",new T.Float32BufferAttribute(coords,3));out.setIndex(idx);out.computeVertexNormals();out.computeBoundingBox();out.computeBoundingSphere();g.dispose();return out}
